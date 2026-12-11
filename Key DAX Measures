@@ -1,0 +1,81 @@
+ Key DAX Measures
+
+
+Haversine Distance Calculation (km)
+
+dax
+Distance (km) = 
+VAR TargetLat = SELECTEDVALUE('ZipCode_Slicer'[Zip_Lat])
+VAR TargetLon = SELECTEDVALUE('ZipCode_Slicer'[Zip_Lon])
+VAR RestLat = SELECTEDVALUE('restaurants'[Latitude])
+VAR RestLon = SELECTEDVALUE('restaurants'[Longitude])
+
+VAR EarthRadius = 6371
+VAR LatDiff = RADIANS(RestLat - TargetLat)
+VAR LonDiff = RADIANS(RestLon - TargetLon)
+
+VAR a = 
+    POWER(SIN(LatDiff / 2), 2) + 
+    COS(RADIANS(TargetLat)) * COS(RADIANS(RestLat)) * POWER(SIN(LonDiff / 2), 2)
+
+RETURN
+    IF(
+        ISBLANK(TargetLat) || ISBLANK(RestLat),
+        BLANK(),
+        2 * EarthRadius * ASIN(SQRT(a))
+    )
+Use code with caution.
+
+Minimum Distance & Map Visual Filter
+
+dax
+Min Distance (km) = 
+MINX(
+    ALL('restaurants'),
+    [Distance (km)]
+)
+
+Is Nearest Restaurant = 
+VAR MinDist = [Min Distance (km)]
+VAR CurrentDist = [Distance (km)]
+RETURN
+    IF(
+        NOT(ISBLANK(MinDist)) && CurrentDist = MinDist,
+        1,
+        0
+    )
+
+  Nearest Restaurant = 
+VAR MinDist = [Min Distance (km)]
+RETURN
+    CALCULATE(
+        SELECTEDVALUE('restaurants'[Name]),
+        FILTER(
+            ALL('restaurants'),
+            [Distance (km)] = MinDist
+        )
+    )
+
+ ZipCode_Slicer Table Dax
+
+ZipCode_Slicer = 
+SUMMARIZE(
+    'restaurants',
+    'restaurants'[Zip_Code],
+    "Zip_Lat", AVERAGE('restaurants'[Latitude]),
+    "Zip_Lon", AVERAGE('restaurants'[Longitude])
+)
+
+Some Other Dax 
+
+total restaurant = DISTINCTCOUNT(restaurants[Restaurant_ID])
+
+Total Reviews = COUNTROWS('ratings')
+
+Overall_customer_ratings = SWITCH(True(),ratings[Overall_Rating]=0,"bad",ratings[Overall_Rating]=1,"good","very good")
+
+
+
+    
+    
+Use code with caution.
